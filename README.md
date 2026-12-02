@@ -1,4 +1,3 @@
 # Work in progress
-<img width="800" height="450" alt="cubee" src="https://github.com/user-attachments/assets/fb5e184b-fc75-4130-9108-10a79c4c6ff5" />
 
-
+<img width="640" height="360" alt="cubes" src="https://github.com/user-attachments/assets/de8203ee-d632-45ea-821d-20cddf115403" />
