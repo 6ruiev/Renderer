@@ -1,40 +1,30 @@
 #include "Window.h"
+#include "Camera.h"
 
 namespace Callbacks
 {
-	void framebuffer_size_callback(GLFWwindow* window, int width, int height)
+	static void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 	{
 		glViewport(0, 0, width, height);
 		Config::width = width;
 		Config::height = height;
 	}
 
-	void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods)
+	static void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods)
 	{
+		
+		Window* win = (Window*)(glfwGetWindowUserPointer(window));
+
+		if (win)
+		{
+			win->OnKeyEvent(key, action);
+		}
+
 		if (action != GLFW_PRESS && action != GLFW_REPEAT)
 		{
 			return;
 		}
 
-		if (key == GLFW_KEY_W)
-		{
-			Config::y_offset += 0.01f;
-		}
-
-		if (key == GLFW_KEY_S)
-		{
-			Config::y_offset -= 0.01f;
-		}
-
-		if (key == GLFW_KEY_D)
-		{
-			Config::x_offset += 0.01f;
-		}
-
-		if (key == GLFW_KEY_A)
-		{
-			Config::x_offset -= 0.01f;
-		}
 
 		if (key == GLFW_KEY_UP)
 		{
@@ -72,21 +62,30 @@ namespace Callbacks
 			std::cout << Config::mix << std::endl;
 		}
 
-		if (key == GLFW_KEY_N)
-		{
-			Config::rotate += 0.5f;
-			std::cout << Config::rotate << std::endl;
-		}
-
-		if (key == GLFW_KEY_M)
-		{
-			Config::rotate -= 0.5f;
-			std::cout << Config::rotate << std::endl;
-		}
-
 		if (key == GLFW_KEY_ESCAPE)
 		{
 			glfwSetWindowShouldClose(window, true);
+		}
+	}
+
+
+	static void mouse_callback(GLFWwindow* window, double xpos, double ypos)
+	{
+		Window* win = (Window*)(glfwGetWindowUserPointer(window));
+
+		if (win)
+		{
+			win->OnMouseEvent(xpos, ypos);
+		}
+	}
+
+	static void scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
+	{
+		Window* win = (Window*)(glfwGetWindowUserPointer(window));
+
+		if (win)
+		{
+			win->OnScrollEvent(xoffset, yoffset);
 		}
 	}
 }
@@ -152,8 +151,94 @@ void Window::SetViewPortSize()
 
 void Window::SetCallbacks()
 {
+	glfwSetWindowUserPointer(window_, this);
+
 	glfwSetFramebufferSizeCallback(window_, Callbacks::framebuffer_size_callback);
+
 	glfwSetKeyCallback(window_, Callbacks::key_callback);
+
+	glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+	glfwSetCursorPosCallback(window_, Callbacks::mouse_callback);
+
+	glfwSetScrollCallback(window_, Callbacks::scroll_callback);
+}
+
+void Window::OnKeyEvent(int key, int action)
+{
+	if (key < 0 || key > GLFW_KEY_LAST)
+	{
+		return;
+	}
+
+	if (action == GLFW_PRESS)
+	{
+		keys_[key] = true;
+	}
+
+	if (action == GLFW_RELEASE)
+	{
+		keys_[key] = false;
+	}
+}
+
+void Window::OnMouseEvent(double xpos, double ypos)
+{
+	if (firstMouse)
+	{
+		mouselastX_ = xpos;
+		mouselastY_ = ypos;
+		firstMouse = false;
+		return;
+	}
+
+	mouseDeltaX += float(xpos - mouselastX_);
+	mouseDeltaY += float(-(ypos - mouselastY_));
+
+	mouselastX_ = xpos;
+	mouselastY_ = ypos;
+}
+
+void Window::OnScrollEvent(float xoffset, float yoffset)
+{
+	fovOffset += yoffset;
+}
+
+void Window::ProccessCameraInput(Camera& camera, float deltaTime)
+{
+
+	if (mouseDeltaX != 0.0f || mouseDeltaY != 0.0f)
+	{
+		camera.MoveMouse(mouseDeltaX, mouseDeltaY);
+
+		mouseDeltaX = 0.0f;
+		mouseDeltaY = 0.0f;
+	}
+
+	if (fovOffset != 0.0f)
+	{
+		camera.Zoom(fovOffset);
+
+		fovOffset = 0.0f;
+	}
+
+
+	if (keys_[GLFW_KEY_W])
+		camera.Move(CameraMovement::Forward, deltaTime);
+
+	if (keys_[GLFW_KEY_S])
+		camera.Move(CameraMovement::Backward, deltaTime);
+
+	if (keys_[GLFW_KEY_D])
+		camera.Move(CameraMovement::Right, deltaTime);
+
+	if (keys_[GLFW_KEY_A])
+		camera.Move(CameraMovement::Left , deltaTime);
+
+	if (keys_[GLFW_KEY_N])
+		Config::rotate += 0.5f;
+
+	if (keys_[GLFW_KEY_M])
+		Config::rotate -= 0.5f;
 }
 
 Window& Window::operator=(Window&& other)

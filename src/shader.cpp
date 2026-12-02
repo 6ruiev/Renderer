@@ -52,7 +52,7 @@ namespace
 
 		int length;
 		glGetProgramiv(program, GL_INFO_LOG_LENGTH, &length);
-		char* message = static_cast<char*>(alloca(length));
+		char* message = (char*)(alloca(length));
 
 		glGetProgramInfoLog(program, length, &length, message);
 
